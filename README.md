@@ -6,7 +6,7 @@ the **goal**, which **steps** are done, and whether Claude is **working**, **wai
 
 **[Download Pulse for Windows](../../releases/latest/download/Pulse-Setup.exe)** · [What's new](../../releases/latest)
 
-Made by **Umair Khan**. Free and open source (MIT).
+Developed by **Umair Khan**. Free and open source (MIT).
 
 ![Pulse on a Windows 11 desktop, showing three project cards](docs/images/light.png)
 
