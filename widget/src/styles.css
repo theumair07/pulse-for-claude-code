@@ -283,3 +283,43 @@ code { font-family: var(--mono); font-size: 11.5px; font-weight: 600; color: var
   .tb-clock { text-align: right; }
 }
 @media (max-width: 899px) { .tb-search { display: none; } .tb-mid { position: absolute; left: 16px; } }
+
+/* ---------- first run: connect to Claude Code ---------- */
+.setup { display: none; }
+.setting-up .setup { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; padding: 4px 16px 18px; font-size: 13px; line-height: 1.45; }
+.setting-up :is(.summary, .cards, .w-foot, #compactBtn) { display: none; }
+.setup h2, .setup p { margin: 0; }
+.setup h2 { font-size: 20px; line-height: 1.25; letter-spacing: -.02em; text-align: center; }
+.su-pair { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 10px 0 16px; color: var(--text-2); }
+.su-pair .logo { width: 50px; height: 50px; border-radius: 14px; }
+.su-pair .logo .i { width: 25px; height: 25px; }
+.su-pair .su-claude { background: #fff; border: 1px solid var(--fill); }
+.su-claude img { width: 27px; height: 27px; }
+.setup .su-lead { margin: 6px auto 16px; max-width: 280px; text-align: center; text-wrap: balance; overflow-wrap: anywhere; color: var(--text-2); }
+.su-box { padding: 3px 14px; border-radius: 16px; background: var(--platter); border: 1px solid var(--platter-edge); }
+.su-row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; }
+.su-row.wait { opacity: .55; }
+.su-row .i { width: 18px; height: 18px; margin-top: 1px; }
+.su-row b { display: block; font-weight: 600; }
+.su-row small { font-size: 12px; color: var(--text-2); }
+.su-link { align-self: center; margin: 10px 0; padding: 4px 8px; font-weight: 500; color: #0a5fb8; }
+html[data-theme="dark"] .su-link { color: #6cb6ff; }
+.su-link:hover { color: var(--text); }
+.setup [hidden] { display: none; }
+.setup, .su-pre { scrollbar-width: thin; scrollbar-color: var(--fill-2) transparent; }
+.su-pre { flex: 1 1 120px; min-height: 120px; overflow: auto; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--platter); border: 1px solid var(--platter-edge); font: 10.5px/1.55 var(--mono); user-select: text; }
+.su-acts { margin-top: auto; padding-top: 12px; display: grid; gap: 8px; }
+.su-btn { padding: 11px 16px; border-radius: 12px; font-size: 13.5px; font-weight: 600; background: var(--fill); }
+.su-btn:hover { background: var(--fill-2); }
+.su-main { color: var(--mark-ink); background: var(--mark); }
+.su-main:hover { background: var(--mark); opacity: .86; }
+.su-note { text-align: center; font-size: 12px; color: var(--text-2); }
+.su-badge { flex: none; display: grid; place-items: center; width: 54px; height: 54px; margin: 14px auto; border-radius: 50%; color: #fff; background: #1c8a3c; }
+.su-badge.warn { background: #b86e00; }
+.su-badge .i { width: 27px; height: 27px; }
+.setup .su-step { margin: 2px 0 8px; font-weight: 500; }
+.su-say { display: flex; align-items: center; gap: 10px; padding: 10px 10px 10px 14px; border-radius: 13px; background: var(--platter); border: 1px solid var(--platter-edge); font-weight: 600; }
+.su-say span { user-select: text; }
+.su-say button { margin-left: auto; padding: 6px 12px; border-radius: 9px; font-size: 12px; background: var(--fill); }
+.su-say button:hover { background: var(--fill-2); }
+.empty .btn { margin-top: 6px; }

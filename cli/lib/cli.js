@@ -9,7 +9,7 @@ const refresh = require('./refresh');
 const { files } = require('./paths');
 
 const out = s => process.stdout.write(s + '\n');
-const BOOL_FLAGS = new Set(['setup', 'clear', 'hook', 'dry-run', 'json', 'help', 'yes', 'new']);
+const BOOL_FLAGS = new Set(['setup', 'clear', 'hook', 'dry-run', 'json', 'help', 'yes', 'new', 'state', 'connect', 'sync', 'remove', 'purge']);
 
 function parseArgs(argv) {
   const pos = [], flags = {};
@@ -227,6 +227,7 @@ function main(argv) {
     case 'presets': cmdPresets(args); return 0;
     case 'install-hooks': case 'uninstall-hooks':
       return require('./settings').main(cmd, args);
+    case 'setup': return require('./setup').main(args);
     default: throw new Error(`Unknown command "${cmd}". Run: pulse help`);
   }
 }

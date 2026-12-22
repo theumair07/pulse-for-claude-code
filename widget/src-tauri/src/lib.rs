@@ -581,9 +581,67 @@ fn open_folder(app: AppHandle, path: String) -> Result<(), String> {
     app.opener().open_path(path, None::<&str>).map_err(|e| e.to_string())
 }
 
-fn node_exe() -> PathBuf {
+/// Node.js: the usual folder, then PATH, then the PATH saved in the registry. That last one matters
+/// when Node was installed while Pulse was already running, because Pulse still has the old PATH.
+fn find_node() -> Option<PathBuf> {
     let default = PathBuf::from(r"C:\Program Files\nodejs\node.exe");
-    if default.exists() { default } else { PathBuf::from("node") }
+    if default.is_file() {
+        return Some(default);
+    }
+    let mut paths: Vec<std::ffi::OsString> = std::env::var_os("PATH").into_iter().collect();
+    #[cfg(windows)]
+    {
+        use winreg::{enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE}, RegKey};
+        for (root, key) in [
+            (HKEY_LOCAL_MACHINE, r"SYSTEM\CurrentControlSet\Control\Session Manager\Environment"),
+            (HKEY_CURRENT_USER, "Environment"),
+        ] {
+            if let Ok(p) = RegKey::predef(root).open_subkey(key).and_then(|k| k.get_value::<String, _>("Path")) {
+                paths.push(p.into());
+            }
+        }
+    }
+    paths.iter().flat_map(std::env::split_paths).map(|d| d.join("node.exe")).find(|p| p.is_file())
+}
+
+fn node_exe() -> PathBuf {
+    find_node().unwrap_or_else(|| PathBuf::from("node"))
+}
+
+/* ---------- connecting to Claude Code ---------- */
+
+/// Run the packed `pulse.js setup <args>` (see cli/lib/setup.js). {"node": null} = Node.js was not found.
+fn run_setup(args: &[&str]) -> Result<Value, String> {
+    let Some(node) = find_node() else { return Ok(json!({ "node": null })) };
+    let script = std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|d| d.join("setup").join("cli").join("pulse.js")))
+        .ok_or("Pulse could not find its own folder")?;
+    let mut cmd = Command::new(node);
+    cmd.arg(script).arg("setup").args(args);
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    let out = cmd.output().map_err(|e| format!("Could not run Node.js: {e}"))?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).trim().trim_start_matches("pulse: ").to_string());
+    }
+    serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())
+}
+
+/// At start: also brings the installed files up to this version when Pulse is already connected.
+#[tauri::command(async)]
+fn setup_state() -> Result<Value, String> {
+    run_setup(&["--sync"])
+}
+
+#[tauri::command(async)]
+fn setup_connect() -> Result<Value, String> {
+    run_setup(&["--connect"])
+}
+
+#[tauri::command(async)]
+fn open_node_site(app: AppHandle) -> Result<(), String> {
+    app.opener().open_url("https://nodejs.org/en/download", None::<&str>).map_err(|e| e.to_string())
 }
 
 /// Run `node ~/.pulse/pulse.js <args>` so all registry logic stays in one place.
@@ -665,6 +723,13 @@ fn fit_window(w: &WebviewWindow, reset: bool) {
 /* ---------- app ---------- */
 
 pub fn run() {
+    // the uninstaller runs `pulse.exe --disconnect [--purge]`: undo the Claude Code changes and exit
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--disconnect") {
+        let purge = args.iter().any(|a| a == "--purge");
+        let ok = run_setup(if purge { &["--remove", "--purge"] } else { &["--remove"] }).is_ok();
+        std::process::exit(if ok { 0 } else { 1 });
+    }
     tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             peek(app);
@@ -700,6 +765,9 @@ pub fn run() {
             get_wallpaper,
             open_folder,
             pulse_cli,
+            setup_state,
+            setup_connect,
+            open_node_site,
         ])
         .setup(|app| {
             let handle = app.handle().clone();

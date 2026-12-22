@@ -1,4 +1,4 @@
-// Pulse widget: renders ~/.pulse/status (sent by the Rust side) as the cards from Mockup B v2.
+// Pulse widget: renders ~/.pulse/status (sent by the Rust side) as cards.
 // Outside Tauri (npm run dev in a browser) it shows mock data, so the layout can be checked anywhere.
 import { addDesktop } from '../dev/desktop'; // browser preview only
 import '@fontsource-variable/inter';
@@ -7,6 +7,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
 import { getCurrentWindow, currentMonitor, primaryMonitor } from '@tauri-apps/api/window';
 import { icon } from './icons';
+import { createSetup } from './setup';
 import { MOCK } from './mock';
 import vscodeLogo from './assets/vscode.svg';
 import vscodiumLogo from './assets/vscodium.svg';
@@ -92,6 +93,7 @@ document.querySelector('#app')!.innerHTML = `
         <button class="icon-btn" id="hideBtn" aria-label="Hide to tray" title="Hide to tray">${icon('minus')}</button>
       </div>
     </header>
+    <div class="setup" id="setup"></div>
     <div class="summary">
       ${(['waiting', 'working', 'done', 'idle'] as const).map(k => `
       <div class="sum" data-k="${k}">
@@ -110,6 +112,12 @@ document.querySelector('#app')!.innerHTML = `
 </section>`;
 
 const widget = $('#pulse'), cardsEl = $('#cards'), ctx = $('#ctx');
+
+const setup = createSetup(widget, $('#setup'), $('#wSub'), async () => {
+  if (IN_TAURI) presets = await cli(['presets', '--json']).then(t => JSON.parse(t)).catch(() => ({}));
+  render();
+}, IN_TAURI ? null : new URLSearchParams(location.search).get('setup'));
+cardsEl.addEventListener('click', ev => { if ((ev.target as HTMLElement).closest('#connectBtn')) setup.open(); });
 
 /* ---------- cards ---------- */
 
@@ -249,6 +257,7 @@ function renderSummary() {
     $('b', t).textContent = String(c[k]);
     t.classList.toggle('hot', k === 'waiting' && c[k] > 0);
   }
+  if (setup.active()) return; // the setup screen has its own line
   const parts = [`${entries.length} tracked`];
   if (c.waiting) parts.push(`${c.waiting} need${c.waiting > 1 ? '' : 's'} you`);
   else if (paused) parts.push(`${paused} paused`);
@@ -285,11 +294,14 @@ function render() {
     lastView.set(e.id, v);
     lastSig.set(e.id, sig);
   }
-  const empty = $('#empty');
-  if (!entries.length && !empty) {
-    cardsEl.insertAdjacentHTML('beforeend', `<div class="empty" id="empty">${icon('flag')}<b>No projects yet</b>
+  if (entries.length) setup.projectsArrived();
+  $('#empty')?.remove();
+  if (!entries.length) {
+    cardsEl.insertAdjacentHTML('beforeend', setup.needed() ? `<div class="empty" id="empty">${icon('activity')}<b>Not connected yet</b>
+      <span>Pulse can't see your projects until you connect it to Claude Code.</span><button class="btn btn-primary" id="connectBtn">Connect</button></div>`
+      : `<div class="empty" id="empty">${icon('flag')}<b>No projects yet</b>
       <span>In a project, tell Claude “track this project in Pulse”, or run <code>/track</code>.</span></div>`);
-  } else if (entries.length && empty) empty.remove();
+  }
   sortCards();
   renderSummary();
   if (!$('#status').classList.contains('msg')) setUpdated();
@@ -667,6 +679,8 @@ async function start() {
     presets = { website: { goal: 'Website live', steps: ['Mockup', 'Design system', 'Homepage', 'Publish', 'Live'] } };
     if (!localStorage.getItem('pulse.expanded')) expanded.add('northwind');
   }
+  if (IN_TAURI) await setup.check();
+  else if (new URLSearchParams(location.search).has('setup')) { entries = []; await setup.check(); }
   render();
   loadWallpaper();
   setInterval(tick, 1000);

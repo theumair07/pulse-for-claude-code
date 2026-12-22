@@ -26,20 +26,21 @@ Made by **Umair Khan**. Free and open source (MIT).
 
 You need Windows 10 or 11 (tested on Windows 11), [Node.js 20+](https://nodejs.org) and Claude Code. Git is optional.
 
-1. Download `Pulse-v<version>-windows-x64.zip` from [Releases](../../releases) and extract it.
-2. Double-click `install.cmd`. It shows every change to your Claude Code `settings.json` and asks before writing; a backup is made first.
+1. Download `Pulse-Setup.exe` from [Releases](../../releases/latest) and run it.
+2. Pulse opens with a "Connect to Claude Code" screen. It lists what will change and can show the exact lines. Press **Connect**; your `settings.json` is backed up first.
 3. Open a **new** Claude Code session in a project and say "track this project in Pulse".
 
-The installer is not code-signed, so Windows SmartScreen may warn about an unknown publisher. The full source is here if you prefer to build it yourself.
+If Node.js is missing, Pulse says so and links to the download. The installer is not code-signed, so Windows SmartScreen may warn about an unknown publisher. The full source is here if you prefer to build it yourself.
 
-What gets installed:
+What **Connect** adds:
 
 | Where | What |
 |---|---|
 | `~/.pulse` | the command-line tool, the hook, and your project list and status |
 | `~/.claude/settings.json` | 8 hook events and one allow rule, `Bash(node ~/.pulse/pulse.js *)`, so progress updates don't ask for permission |
 | `~/.claude/commands`, `~/.claude/skills/pulse` | `/track`, `/goal`, `/progress`, `/untrack` and the `pulse` skill |
-| `%LOCALAPPDATA%\Pulse` | the widget (no admin rights needed) |
+
+The widget itself goes to `%LOCALAPPDATA%\Pulse`; no admin rights needed.
 
 Tracking a project also adds `.progress.json` and a short "Progress tracking" section in `CLAUDE.md` to that project.
 
@@ -96,23 +97,21 @@ You also need Rust (MSVC) and the C++ Build Tools:
 ```powershell
 winget install Rustlang.Rustup
 winget install Microsoft.VisualStudio.2022.BuildTools   # then add the "Desktop development with C++" workload
-powershell -ExecutionPolicy Bypass -File release.ps1    # builds the widget and packs release\Pulse-v<version>-windows-x64.zip
+powershell -ExecutionPolicy Bypass -File release.ps1    # builds release\Pulse-Setup.exe
 ```
 
 | Task | Command |
 |---|---|
-| Install from the checkout | `install.cmd` |
-| Preview the widget in a browser | `cd widget; npm install; npm run dev`, open http://localhost:1420 (`?theme=dark`, `?view=compact`) |
+| Connect to Claude Code without the widget | `powershell -ExecutionPolicy Bypass -File install.ps1 -SkipWidget` |
+| Preview the widget in a browser | `cd widget; npm install; npm run dev`, open http://localhost:1420 (`?theme=dark`, `?view=compact`, `?setup=connect`) |
 | Rebuild the demo page | `cd widget; npm run build:demo` |
 | Run the tests | `node --test "cli/test/*.test.js"` |
 
 ## Uninstall
 
-Double-click `uninstall.cmd`. It removes only Pulse's own entries and asks before each part. To put back `settings.json` exactly as it was before installing (dropping anything you changed since):
+Uninstall Pulse from Windows Settings → Apps. That also takes its hooks, permission rule, commands and skill out of Claude Code. Your project list in `~/.pulse` stays, unless you tick "Delete the application data".
 
-```powershell
-powershell -ExecutionPolicy Bypass -File uninstall.ps1 -RestoreBackup
-```
+To put back `settings.json` exactly as it was before connecting, use the backup next to it: `~/.claude/settings.json.pulse-backup-<date>`.
 
 Your project folders, `.progress.json` files and CLAUDE.md sections are never touched.
 

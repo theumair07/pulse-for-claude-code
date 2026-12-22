@@ -41,6 +41,12 @@
     "copyright": "© 2026 Umair Khan",
     "shortDescription": "Pulse",
     "longDescription": "Live status, goals and steps for tracked Claude Code projects",
+    "resources": {
+      "../../cli/pulse.js": "setup/cli/pulse.js",
+      "../../cli/lib/*": "setup/cli/lib/",
+      "../../commands/*": "setup/commands/",
+      "../../skills/pulse/SKILL.md": "setup/skills/pulse/SKILL.md"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
@@ -49,7 +55,7 @@
       "icons/icon.ico"
     ],
     "windows": {
-      "nsis": { "installMode": "currentUser" }
+      "nsis": { "installMode": "currentUser", "installerHooks": "installer-hooks.nsh" }
     }
   }
 }

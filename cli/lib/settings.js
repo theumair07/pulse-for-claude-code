@@ -127,21 +127,36 @@ function diff(aText, bText, aName, bName) {
 
 /* ---------- command ---------- */
 
-function main(cmd, { flags }) {
+const stamp = () => new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
+
+/** What install-hooks / uninstall-hooks would do. Writes nothing. diff is '' when nothing would change. */
+function preview(cmd) {
   const file = settingsPath();
-  let raw = '{}\n';
-  if (fs.existsSync(file)) raw = fs.readFileSync(file, 'utf8');
+  const raw = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '{}\n';
   let settings;
   try { settings = JSON.parse(raw.replace(/^\uFEFF/, '')); }
   catch (e) { throw new Error(`${file} is not valid JSON, nothing changed (${e.message})`); }
   const eol = raw.includes('\r\n') ? '\r\n' : '\n';
-  const same = JSON.stringify(settings, null, 2) + '\n';
-  const roundTrips = same === raw.replace(/\r\n/g, '\n');
+  const roundTrips = JSON.stringify(settings, null, 2) + '\n' === raw.replace(/\r\n/g, '\n');
+  const hasPulse = Object.values(settings.hooks || {}).some(gs => Array.isArray(gs) && gs.some(g => g && Array.isArray(g.hooks) && g.hooks.some(isPulse)));
 
   if (cmd === 'install-hooks') addPulse(settings); else stripPulse(settings);
   const next = (JSON.stringify(settings, null, 2) + '\n').replace(/\n/g, eol);
+  return { file, next, roundTrips, hasPulse, diff: diff(raw.replace(/\r\n/g, '\n'), next.replace(/\r\n/g, '\n'), file, file + ' (new)') };
+}
 
-  const d = diff(raw.replace(/\r\n/g, '\n'), next.replace(/\r\n/g, '\n'), file, file + ' (new)');
+/** Do it: back up settings.json, then write. Returns { file, backup } (backup null = nothing to change, or no file yet). */
+function apply(cmd) {
+  const { file, next, diff: d } = preview(cmd);
+  if (!d) return { file, backup: null };
+  let backup = null;
+  if (fs.existsSync(file)) { backup = `${file}.pulse-backup-${stamp()}`; fs.copyFileSync(file, backup); }
+  writeAtomic(file, next);
+  return { file, backup };
+}
+
+function main(cmd, { flags }) {
+  const { file, roundTrips, diff: d } = preview(cmd);
   if (!d) { process.stdout.write(`${file}: nothing to change.\n`); return 0; }
   if (!roundTrips) process.stdout.write('Note: this file is not in the standard 2-space JSON layout, so the diff also shows layout changes.\n');
   process.stdout.write(d + '\n');
@@ -151,14 +166,11 @@ function main(cmd, { flags }) {
     return 0;
   }
   if (cmd === 'install-hooks' && !fs.existsSync(path.join(files().home, 'pulse.js'))) {
-    process.stdout.write(`\nWarning: ${path.join(files().home, 'pulse.js')} does not exist yet; hooks will do nothing until install.ps1 copies it.\n`);
+    process.stdout.write(`\nWarning: ${path.join(files().home, 'pulse.js')} does not exist yet; hooks will do nothing until Pulse is installed.\n`);
   }
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
-  const backup = `${file}.pulse-backup-${stamp}`;
-  if (fs.existsSync(file)) fs.copyFileSync(file, backup);
-  writeAtomic(file, next);
-  process.stdout.write(`\nBacked up to ${backup}\nWrote ${file}\n`);
+  const { backup } = apply(cmd);
+  process.stdout.write(`\nBacked up to ${backup || '(no file yet)'}\nWrote ${file}\n`);
   return 0;
 }
 
-module.exports = { main, addPulse, stripPulse, plan, diff, isPulse, ALLOW_RULE };
+module.exports = { main, preview, apply, stamp, settingsPath, addPulse, stripPulse, plan, diff, isPulse, ALLOW_RULE };

@@ -1,5 +1,5 @@
 <#
-  Pulse installer.
+  Pulse installer for a source checkout. Most people should run Pulse-Setup.exe instead.
   1. Copies the CLI + hook to ~/.pulse (your tracked projects and status files are never touched)
   2. Installs the slash commands (/track /goal /progress /untrack) and the "pulse" skill
   3. Merges Pulse's hooks into ~/.claude/settings.json: shows the diff, asks, backs up, then writes
@@ -75,8 +75,7 @@ if ($diff -match 'nothing to change') {
 }
 
 Step 4 'Widget'
-# next to this script in a release download, or in the build folder of a source checkout
-$setup = Get-ChildItem (Join-Path $repo 'Pulse_*_x64-setup.exe'), (Join-Path $repo 'widget\src-tauri\target\release\bundle\nsis\Pulse_*_x64-setup.exe') -ErrorAction SilentlyContinue |
+$setup = Get-ChildItem (Join-Path $repo 'widget\src-tauri\target\release\bundle\nsis\Pulse_*_x64-setup.exe') -ErrorAction SilentlyContinue |
   Sort-Object LastWriteTime -Descending | Select-Object -First 1
 if ($SkipWidget) {
   Write-Host '  skipped (-SkipWidget)'
