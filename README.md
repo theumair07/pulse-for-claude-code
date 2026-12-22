@@ -1,8 +1,10 @@
 # Pulse
 
-A Windows desktop widget for people who run several Claude Code projects at once. It shows whether
-Claude is **working**, **waiting for you**, **done** or **idle** in each project, next to the
-**goal and steps** you set for it.
+You close a project, move to the next one, and a few days later you no longer know where you left it.
+Pulse is a small Windows desktop widget that remembers for you. For every Claude Code project it shows
+the **goal**, which **steps** are done, and whether Claude is **working**, **waiting for you**, **done** or **idle**.
+
+**[Download Pulse for Windows](../../releases/latest/download/Pulse-Setup.exe)** · [What's new](../../releases/latest)
 
 Made by **Umair Khan**. Free and open source (MIT).
 
@@ -19,6 +21,7 @@ Made by **Umair Khan**. Free and open source (MIT).
 - **Live state** from Claude Code hooks, including "needs permission" and background agents still running.
 - **Goals with steps**, for example Mockup → Design system → Homepage → Publish → Live. The percentage is ticked steps ÷ all steps, never a guess.
 - **Plain-language control:** tell Claude "track this in Pulse" or "the mockup is done".
+- **Open a project in one click** in the Claude desktop app, VS Code, Cursor, Windsurf, VSCodium or Zed. Only the ones on your PC are listed.
 - **Opt-in:** Pulse never writes to projects you don't track.
 - **Local:** Pulse sends no data anywhere. Everything stays in files on your PC.
 
@@ -26,11 +29,17 @@ Made by **Umair Khan**. Free and open source (MIT).
 
 You need Windows 10 or 11 (tested on Windows 11), [Node.js 20+](https://nodejs.org) and Claude Code. Git is optional.
 
-1. Download `Pulse-Setup.exe` from [Releases](../../releases/latest) and run it.
+1. Download [Pulse-Setup.exe](../../releases/latest/download/Pulse-Setup.exe) and run it.
 2. Pulse opens with a "Connect to Claude Code" screen. It lists what will change and can show the exact lines. Press **Connect**; your `settings.json` is backed up first.
 3. Open a **new** Claude Code session in a project and say "track this project in Pulse".
 
-If Node.js is missing, Pulse says so and links to the download. The installer is not code-signed, so Windows SmartScreen may warn about an unknown publisher. The full source is here if you prefer to build it yourself.
+![The first screen, Connect to Claude Code, listing the three things Pulse will add](docs/images/connect.png)
+
+If Node.js is missing, Pulse says so and links to the download.
+
+**Windows says "unknown publisher"?** The installer is not code-signed yet. Click **More info**, then **Run anyway**. If you prefer, compare the file with the SHA-256 on the release page, or build it from source.
+
+**Updating:** download the new `Pulse-Setup.exe` and run it. Your projects, goals and connection stay.
 
 What **Connect** adds:
 
@@ -49,7 +58,7 @@ Tracking a project also adds `.progress.json` and a short "Progress tracking" se
 Just tell Claude, in any language, inside the project:
 
 - "track this project in Pulse" (or `/track`)
-- "goal: Homepage live; steps mockup, Design system, homepage, publish, live" (or `/goal website` for the preset)
+- "goal: Homepage live; steps mockup, design system, homepage, publish, live" (or `/goal website` for the preset)
 - "the mockup is done", "add a step Thank-you page after Homepage", "waiting for the client's logo"
 
 Claude also ticks steps and updates "Now / Next" on its own as it works (the rule `/track` adds to
@@ -65,7 +74,7 @@ Presets live in `~/.pulse/presets.json`; add your own.
 
 ## The widget
 
-- Click a card (left or right): a menu with Open in Claude (the desktop app), VS Code, Cursor, Windsurf, VSCodium or Zed (Pulse looks for them and lists only the ones on your PC), Open folder, Pause / Resume tracking, Stop tracking (with Undo).
+- Click a card (left or right): a menu with Open in Claude (the desktop app) and your editors, Open folder, Pause / Resume tracking, Stop tracking (with Undo).
 - Arrow on a card: the full step list with the date each step was ticked.
 - Drag the header to move it, the bottom-right corner to resize. It never goes below the taskbar.
 - Pin button: keeps Pulse on top of other windows. Lock button: fixes its position and size.
@@ -123,6 +132,7 @@ Your project folders, `.progress.json` files and CLAUDE.md sections are never to
 | Errors | `~/.pulse/pulse.log` (rotates at 1 MB). The hook never shows errors to Claude Code. |
 | A card says "Unknown" | It was working but no event came for 30 minutes: the session probably crashed or was closed. The next prompt fixes it. |
 | The widget disappeared after Win+D | "Show desktop" hides every window, Pulse too. Left-click the tray icon. |
+| A newly installed editor or Claude Desktop is not in the menu | Pulse looks for them when it starts: quit it from the tray icon and open it again. |
 | `cargo` not found | Restart VS Code or the terminal after installing Rust (PATH changes). |
 | "Waiting" stays on after you accept a permission | Claude Code sends no signal when you accept, so the card changes when the approved command finishes. |
 
