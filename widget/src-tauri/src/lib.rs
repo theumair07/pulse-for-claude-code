@@ -514,18 +514,68 @@ fn start_watcher(app: AppHandle) {
 
 /* ---------- editors ---------- */
 
-const EDITORS: [(&str, &str); 3] = [("code", "VS Code"), ("cursor", "Cursor"), ("codium", "VSCodium")];
+/// (command on PATH = id, name, link scheme the app registers with Windows)
+const EDITORS: [(&str, &str, &str); 5] = [
+    ("code", "VS Code", "vscode"),
+    ("cursor", "Cursor", "cursor"),
+    ("windsurf", "Windsurf", "windsurf"),
+    ("codium", "VSCodium", "vscodium"),
+    ("zed", "Zed", "zed"),
+];
 
-/// An editor counts as installed when its command-line launcher is on PATH.
 fn on_path(cmd: &str) -> bool {
     std::env::var_os("PATH").map_or(false, |p| {
         std::env::split_paths(&p).any(|d| d.join(format!("{cmd}.cmd")).is_file() || d.join(format!("{cmd}.exe")).is_file())
     })
 }
 
+/// What Windows knows about the app that opens `<scheme>://` links; None when no app does.
+#[cfg(windows)]
+fn link_app(scheme: &str, what: windows::Win32::UI::Shell::ASSOCSTR) -> Option<String> {
+    use windows::{core::{HSTRING, PCWSTR, PWSTR}, Win32::UI::Shell::{AssocQueryStringW, ASSOCF_IS_PROTOCOL}};
+    let mut buf = [0u16; 1024];
+    let mut len = buf.len() as u32;
+    let r = unsafe {
+        AssocQueryStringW(ASSOCF_IS_PROTOCOL, what, &HSTRING::from(scheme), PCWSTR::null(), Some(PWSTR(buf.as_mut_ptr())), &mut len)
+    };
+    let text = String::from_utf16_lossy(&buf[..buf.iter().position(|c| *c == 0).unwrap_or(0)]);
+    (r.is_ok() && !text.is_empty()).then_some(text)
+}
+
+/// The editor's .exe, for installs that did not add their command to PATH.
+fn editor_exe(scheme: &str) -> Option<PathBuf> {
+    #[cfg(windows)]
+    return link_app(scheme, windows::Win32::UI::Shell::ASSOCSTR_EXECUTABLE).map(PathBuf::from).filter(|p| p.is_file());
+    #[cfg(not(windows))]
+    None
+}
+
+/// Claude Desktop opens `claude://` links. (A leftover registry key without an app does not count.)
+fn has_claude_desktop() -> bool {
+    #[cfg(windows)]
+    return link_app("claude", windows::Win32::UI::Shell::ASSOCSTR_FRIENDLYAPPNAME).is_some();
+    #[cfg(not(windows))]
+    false
+}
+
+/// The apps on this PC that can open a project: only these are offered in the card menu.
 #[tauri::command(async)]
 fn get_editors() -> Vec<Value> {
-    EDITORS.iter().filter(|(cmd, _)| on_path(cmd)).map(|(cmd, name)| json!({ "id": cmd, "name": name })).collect()
+    let mut list = Vec::new();
+    if has_claude_desktop() {
+        list.push(json!({ "id": "claude", "name": "Claude" }));
+    }
+    list.extend(
+        EDITORS.iter().filter(|(cmd, _, scheme)| on_path(cmd) || editor_exe(scheme).is_some()).map(|(cmd, name, _)| json!({ "id": cmd, "name": name })),
+    );
+    list
+}
+
+fn url_encode(s: &str) -> String {
+    s.bytes().map(|b| match b {
+        b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
+        _ => format!("%{b:02X}"),
+    }).collect()
 }
 
 /* ---------- commands for the window ---------- */
@@ -561,18 +611,26 @@ fn set_visible(app: AppHandle, visible: bool) {
     apply_visible(&app, visible);
 }
 
-/// Open the project in VS Code, Cursor or VSCodium (only those three), without a console window.
+/// Open the project in Claude Desktop (its Code tab) or in one of EDITORS, without a console window.
 #[tauri::command(async)]
-fn open_in_editor(path: String, editor: String) -> Result<(), String> {
-    let Some((cmd_name, label)) = EDITORS.iter().find(|(c, _)| *c == editor) else {
+fn open_in_editor(app: AppHandle, path: String, editor: String) -> Result<(), String> {
+    if editor == "claude" {
+        return app.opener().open_url(format!("claude://code/new?folder={}", url_encode(&path)), None::<&str>).map_err(|e| e.to_string());
+    }
+    let Some((cmd_name, label, scheme)) = EDITORS.iter().find(|(c, _, _)| *c == editor) else {
         return Err(format!("Unknown editor: {editor}"));
     };
-    let mut cmd = Command::new("cmd");
-    #[cfg(windows)]
-    {
+    let mut cmd;
+    if on_path(cmd_name) {
+        cmd = Command::new("cmd");
+        #[cfg(windows)]
         cmd.raw_arg(format!("/C {} \"{}\"", cmd_name, path.replace('"', "")));
-        cmd.creation_flags(CREATE_NO_WINDOW);
+    } else {
+        cmd = Command::new(editor_exe(scheme).ok_or(format!("{label} was not found"))?);
+        cmd.arg(&path);
     }
+    #[cfg(windows)]
+    cmd.creation_flags(CREATE_NO_WINDOW);
     cmd.spawn().map(|_| ()).map_err(|e| format!("Could not start {label}: {e}"))
 }
 

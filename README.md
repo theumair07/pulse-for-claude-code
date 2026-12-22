@@ -65,7 +65,7 @@ Presets live in `~/.pulse/presets.json`; add your own.
 
 ## The widget
 
-- Click a card (left or right): a menu with Open in VS Code / Cursor / VSCodium (only the ones installed), Open folder, Pause / Resume tracking, Stop tracking (with Undo).
+- Click a card (left or right): a menu with Open in Claude (the desktop app), VS Code, Cursor, Windsurf, VSCodium or Zed (Pulse looks for them and lists only the ones on your PC), Open folder, Pause / Resume tracking, Stop tracking (with Undo).
 - Arrow on a card: the full step list with the date each step was ticked.
 - Drag the header to move it, the bottom-right corner to resize. It never goes below the taskbar.
 - Pin button: keeps Pulse on top of other windows. Lock button: fixes its position and size.
@@ -130,4 +130,4 @@ Your project folders, `.progress.json` files and CLAUDE.md sections are never to
 
 [MIT](LICENSE) © 2026 Umair Khan
 
-Pulse is an independent project, not affiliated with or endorsed by Anthropic. Claude, VS Code, Cursor and VSCodium names and logos belong to their owners. The demo wallpaper photo is from [Unsplash](https://unsplash.com/license).
+Pulse is an independent project, not affiliated with or endorsed by Anthropic. Claude, VS Code, Cursor, Windsurf, VSCodium and Zed names and logos belong to their owners. The demo wallpaper photo is from [Unsplash](https://unsplash.com/license).

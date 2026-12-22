@@ -12,6 +12,9 @@ import { MOCK } from './mock';
 import vscodeLogo from './assets/vscode.svg';
 import vscodiumLogo from './assets/vscodium.svg';
 import cursorRaw from './assets/cursor.svg?raw';
+import windsurfRaw from './assets/windsurf.svg?raw';
+import zedLogo from './assets/zed.svg';
+import claudeLogo from './assets/claude.svg';
 import type { Entry, Settings, View, Wallpaper } from './types';
 
 const IN_TAURI = '__TAURI_INTERNALS__' in window;
@@ -19,19 +22,18 @@ const S = 1e3, M = 60 * S, H = 60 * M, D = 24 * H;
 const STALE = 30 * M; // working with no event for 30 min = the session probably crashed or was closed
 const PAD = 80; // the blurred wallpaper reaches this far past the window edge, so the blur has no faded rim
 
-// Editors: genuine logos. VS Code and VSCodium in their colours; Cursor is monochrome, so it follows the text colour.
+// Editors: genuine logos. VS Code and VSCodium in their colours; Cursor and Windsurf are monochrome, so they follow the text colour.
 type Editor = { id: string; name: string };
 let editors: Editor[] = [];
 let presets: Record<string, { goal: string; steps: string[] }> = {};
 const editing = new Set<string>(); // cards showing the goal form; live updates leave them alone
-const cursorLogo = cursorRaw
-  .replace(/<title>.*?<\/title>/, '')
-  .replace('fill="#000000"', 'fill="currentColor"')
-  .replace('<svg ', '<svg class="ed-ico" aria-hidden="true" ');
+const mono = (svg: string) => svg.replace(/<title>.*?<\/title>/, '').replace(/fill="#\w+"/, 'fill="currentColor"').replace('<svg ', '<svg class="ed-ico" aria-hidden="true" ');
 const editorLogo = (id: string) =>
   id === 'code' ? `<img class="ed-ico" src="${vscodeLogo}" alt="">`
   : id === 'codium' ? `<img class="ed-ico" src="${vscodiumLogo}" alt="">`
-  : id === 'cursor' ? cursorLogo : '';
+  : id === 'claude' ? `<img class="ed-ico" src="${claudeLogo}" alt="">`
+  : id === 'zed' ? `<img class="ed-ico" src="${zedLogo}" alt="">`
+  : id === 'cursor' ? mono(cursorRaw) : id === 'windsurf' ? mono(windsurfRaw) : '';
 
 const $ = <T extends HTMLElement = HTMLElement>(sel: string, root: ParentNode = document) => root.querySelector(sel) as T;
 const esc = (s: unknown) => String(s ?? '').replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]!));
@@ -675,7 +677,7 @@ async function start() {
     applySettings({ ...settings, appearance: (q.get('theme') as Settings['appearance']) || 'light', compact: q.get('view') === 'compact' });
     addEventListener('resize', () => placeBackdrop());
     entries = MOCK;
-    editors = [{ id: 'code', name: 'VS Code' }, { id: 'cursor', name: 'Cursor' }, { id: 'codium', name: 'VSCodium' }];
+    editors = [{ id: 'claude', name: 'Claude' }, { id: 'code', name: 'VS Code' }, { id: 'cursor', name: 'Cursor' }, { id: 'codium', name: 'VSCodium' }];
     presets = { website: { goal: 'Website live', steps: ['Mockup', 'Design system', 'Homepage', 'Publish', 'Live'] } };
     if (!localStorage.getItem('pulse.expanded')) expanded.add('northwind');
   }
